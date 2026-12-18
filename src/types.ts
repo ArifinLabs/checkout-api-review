@@ -10,6 +10,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     db: Db
     provider: ProviderClient
+    webhookSecret: string
   }
   interface FastifyRequest {
     merchant: Merchant | null
