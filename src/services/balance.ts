@@ -1,35 +1,30 @@
 import type { Db } from '../db.js'
+import { feeCents } from '../money.js'
 
-export const FEE_RATE = 0.029
-export const FEE_FIXED = 0.3
-
-export function netOfFees(amount: number): number {
-  const fee = amount * FEE_RATE + FEE_FIXED
-  return amount - fee
+export async function getBalanceCents(db: Db, merchantId: string): Promise<number> {
+  const { rows } = await db.query<{ balance_cents: number }>('SELECT balance_cents FROM merchants WHERE id = $1', [
+    merchantId,
+  ])
+  return rows[0]?.balance_cents ?? 0
 }
 
-export async function getBalance(db: Db, merchantId: string): Promise<number> {
-  const { rows } = await db.query<{ balance: string }>('SELECT balance FROM merchants WHERE id = $1', [merchantId])
-  return Number(rows[0]?.balance ?? 0)
-}
-
-export async function adjustBalance(db: Db, merchantId: string, delta: number): Promise<number> {
-  const current = await getBalance(db, merchantId)
-  const next = current + delta
-  await db.query('UPDATE merchants SET balance = $1 WHERE id = $2', [next, merchantId])
+export async function adjustBalance(db: Db, merchantId: string, deltaCents: number): Promise<number> {
+  const current = await getBalanceCents(db, merchantId)
+  const next = current + deltaCents
+  await db.query('UPDATE merchants SET balance_cents = $1 WHERE id = $2', [next, merchantId])
   return next
 }
 
 export async function creditSucceededCharge(db: Db, providerChargeId: string) {
-  const { rows } = await db.query(
+  const { rows } = await db.query<{ id: string; merchant_id: string; amount_cents: number }>(
     `UPDATE charges SET status = 'succeeded', updated_at = now()
      WHERE provider_charge_id = $1
-     RETURNING id, merchant_id, amount`,
+     RETURNING id, merchant_id, amount_cents`,
     [providerChargeId],
   )
   const charge = rows[0]
   if (!charge) return null
 
-  await adjustBalance(db, charge.merchant_id, netOfFees(Number(charge.amount)))
+  await adjustBalance(db, charge.merchant_id, charge.amount_cents - feeCents(charge.amount_cents))
   return charge
 }

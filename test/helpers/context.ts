@@ -56,10 +56,10 @@ export function useTestApp(opts: { logger?: FastifyServerOptions['logger'] } = {
 
 export async function createMerchant(db: Db, opts: { name?: string; balance?: number } = {}): Promise<TestMerchant> {
   const apiKey = `mk_test_${randomBytes(12).toString('hex')}`
-  const { rows } = await db.query('INSERT INTO merchants (name, api_key, balance) VALUES ($1, $2, $3) RETURNING id, name', [
+  const { rows } = await db.query('INSERT INTO merchants (name, api_key, balance_cents) VALUES ($1, $2, $3) RETURNING id, name', [
     opts.name ?? 'Test Merchant',
     apiKey,
-    opts.balance ?? 0,
+    Math.round((opts.balance ?? 0) * 100),
   ])
   return { ...rows[0], apiKey }
 }
