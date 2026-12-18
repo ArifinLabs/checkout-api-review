@@ -43,4 +43,18 @@ describe('refunds', () => {
     const res = await api.post('/refunds', { charge_id: charge.id, amount: 10 })
     expect(res.statusCode).toBe(402)
   })
+
+  it('releases reserved funds when the provider refund fails', async () => {
+    const api = client(ctx.app, await createMerchant(ctx.db, { balance: 50 }))
+    const charge = await createSucceededCharge(ctx, api, 20)
+    const before = await balanceOf(api)
+    ctx.provider.failRefunds = true
+
+    const res = await api.post('/refunds', { charge_id: charge.id, amount: 20 })
+
+    expect(res.statusCode).toBe(502)
+    expect(await balanceOf(api)).toBeCloseTo(before, 2)
+    ctx.provider.failRefunds = false
+    expect((await api.post('/refunds', { charge_id: charge.id, amount: 20 })).statusCode).toBe(201)
+  })
 })
