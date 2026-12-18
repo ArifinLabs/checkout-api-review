@@ -24,6 +24,7 @@ export async function chargeRoutes(app: FastifyInstance) {
   app.post<{ Body: { customer_id: string; amount: number; currency?: string } }>(
     '/charges',
     {
+      config: { idempotent: true },
       schema: {
         body: {
           type: 'object',
