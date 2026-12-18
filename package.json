@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run test/api",
     "test:findings": "vitest run test/findings",
-    "test:all": "vitest run"
+    "test:all": "vitest run",
+    "report": "node scripts/build-report.mjs"
   },
   "dependencies": {
     "fastify": "^5.12.10",
@@ -26,6 +27,7 @@
     "@testcontainers/postgresql": "^12.2.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "marked": "18.4.1",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
