@@ -18,11 +18,14 @@ export interface AppOptions {
 }
 
 export async function buildApp({ config, db, provider, logger }: AppOptions) {
+  if (!config.webhookSecret) throw new Error('PROVIDER_WEBHOOK_SECRET is required')
+
   const app = Fastify({ logger: logger ?? { level: config.logLevel } })
 
   app.log.info({ config }, 'checkout-api configured')
 
   app.decorate('db', db)
+  app.decorate('webhookSecret', config.webhookSecret)
   app.decorate('provider', provider ?? createProviderClient(config.providerUrl, config.providerApiKey))
   app.decorateRequest('merchant', null)
   app.addHook('onRequest', authenticate)
