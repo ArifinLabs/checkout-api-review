@@ -32,7 +32,7 @@ pages 1–3). The same content is in [REVIEW.md](REVIEW.md).
 | | `main` (= `v0-before` code) | `v1-after` |
 | --- | --- | --- |
 | Findings tests passing | 0 / 16 | 11 / 16 (the remaining 5 belong to the open findings) |
-| Functional tests (`pnpm test`) | 12 / 12 | 27 / 27 |
+| Functional tests (`pnpm test`) | 12 / 12 | 38 / 38 (adds tests for the new code) |
 
 ## Repository layout
 
