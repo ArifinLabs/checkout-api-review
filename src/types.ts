@@ -13,8 +13,10 @@ declare module 'fastify' {
   }
   interface FastifyRequest {
     merchant: Merchant | null
+    idempotencyKey: string | null
   }
   interface FastifyContextConfig {
     public?: boolean
+    idempotent?: boolean
   }
 }

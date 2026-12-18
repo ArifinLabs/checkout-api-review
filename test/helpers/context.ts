@@ -68,7 +68,7 @@ export function client(app: FastifyInstance, merchant: TestMerchant) {
   const auth = { authorization: `Bearer ${merchant.apiKey}` }
   return {
     post: (url: string, payload: object, headers: Record<string, string> = {}) =>
-      app.inject({ method: 'POST', url, payload, headers: { ...auth, ...headers } }),
+      app.inject({ method: 'POST', url, payload, headers: { ...auth, 'idempotency-key': randomUUID(), ...headers } }),
     get: (url: string) => app.inject({ method: 'GET', url, headers: auth }),
   }
 }

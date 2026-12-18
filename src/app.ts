@@ -3,6 +3,7 @@ import './types.js'
 import type { Config } from './config.js'
 import type { Db } from './db.js'
 import { authenticate } from './auth.js'
+import { idempotencyOnSend, idempotencyPreHandler } from './idempotency.js'
 import { createProviderClient, type ProviderClient } from './services/provider-client.js'
 import { customerRoutes } from './routes/customers.js'
 import { chargeRoutes } from './routes/charges.js'
@@ -25,7 +26,10 @@ export async function buildApp({ config, db, provider, logger }: AppOptions) {
   app.decorate('db', db)
   app.decorate('provider', provider ?? createProviderClient(config.providerUrl, config.providerApiKey))
   app.decorateRequest('merchant', null)
+  app.decorateRequest('idempotencyKey', null)
   app.addHook('onRequest', authenticate)
+  app.addHook('preHandler', idempotencyPreHandler)
+  app.addHook('onSend', idempotencyOnSend)
 
   app.get('/health', { config: { public: true } }, async () => ({ ok: true }))
 

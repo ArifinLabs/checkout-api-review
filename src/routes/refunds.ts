@@ -11,6 +11,7 @@ export async function refundRoutes(app: FastifyInstance) {
   app.post<{ Body: { charge_id: string; amount: number } }>(
     '/refunds',
     {
+      config: { idempotent: true },
       schema: {
         body: {
           type: 'object',
