@@ -8,6 +8,7 @@ export interface FakeProvider extends ProviderClient {
   charges: { id: string; amount: number; currency: string; reference: string }[]
   refunds: { id: string; charge: string; amount: number; reference: string }[]
   latencyMs: number
+  failRefunds: boolean
   reset(): void
 }
 
@@ -16,10 +17,12 @@ export function createFakeProvider(): FakeProvider {
     charges: [],
     refunds: [],
     latencyMs: 0,
+    failRefunds: false,
     reset() {
       fake.charges.length = 0
       fake.refunds.length = 0
       fake.latencyMs = 0
+      fake.failRefunds = false
     },
     async createCharge(input) {
       await sleep(fake.latencyMs)
@@ -29,6 +32,7 @@ export function createFakeProvider(): FakeProvider {
     },
     async createRefund(input) {
       await sleep(fake.latencyMs)
+      if (fake.failRefunds) throw new Error('provider unavailable')
       const refund = { id: id('re'), ...input }
       fake.refunds.push(refund)
       return { id: refund.id, status: 'succeeded' }
