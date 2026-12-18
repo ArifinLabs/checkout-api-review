@@ -14,7 +14,9 @@
     "seed": "tsx src/seed.ts",
     "provider-mock": "tsx provider-mock/src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run test/api"
+    "test": "vitest run test/api",
+    "test:findings": "vitest run test/findings",
+    "test:all": "vitest run"
   },
   "dependencies": {
     "fastify": "^5.12.10",

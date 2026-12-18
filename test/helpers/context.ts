@@ -111,3 +111,8 @@ export async function createSucceededCharge(ctx: TestContext, api: Api, amount: 
 export async function balanceOf(api: Api): Promise<number> {
   return ((await api.get('/balance')).json() as { available: number }).available
 }
+
+/** Opens `n` pool connections up front so concurrent requests are not serialized by connection setup. */
+export async function warmPool(db: Db, n = 5) {
+  await Promise.all(Array.from({ length: n }, () => db.query('SELECT pg_sleep(0.05)')))
+}
