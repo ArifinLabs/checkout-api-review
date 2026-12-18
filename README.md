@@ -19,12 +19,12 @@ pages 1–3). The same content is in [REVIEW.md](REVIEW.md).
 | ID | Finding | Severity | `v0-before` | `v1-after` |
 | --- | --- | --- | --- | --- |
 | F-01 | Any merchant can refund another merchant's charge (IDOR) | Critical | ❌ exploitable | ❌ open, one-line fix in report |
-| F-02 | Webhook signature not verified, no replay window | Critical | ❌ forged events credit balances | ✅ HMAC + 5-min tolerance |
-| F-03 | No idempotency on refunds and charges | High | ❌ retries double-refund | ✅ `Idempotency-Key` required |
-| F-04 | Balance check/debit race, lost updates | High | ❌ concurrent refunds overdraw | ✅ row lock + conditional debit |
+| F-02 | Webhook signature not verified, no replay window | Critical | ❌ forged events credit balances | ✅ HMAC + 5-min tolerance ([PR #1](https://github.com/ArifinLabs/checkout-api-review/pull/1)) |
+| F-03 | No idempotency on refunds and charges | High | ❌ retries double-refund | ✅ `Idempotency-Key` required ([PR #2](https://github.com/ArifinLabs/checkout-api-review/pull/2)) |
+| F-04 | Balance check/debit race, lost updates | High | ❌ concurrent refunds overdraw | ✅ row lock + conditional debit ([PR #3](https://github.com/ArifinLabs/checkout-api-review/pull/3)) |
 | F-05 | Duplicate webhook delivery credits twice | High | ❌ | ❌ open, fix in report |
 | F-06 | Provider key, webhook secret, DB password logged | High | ❌ | ❌ open, fix in report |
-| F-07 | Money handled as floats / numeric strings | Medium | ❌ 1.005 charged as 100¢, stored as 1.01 | ✅ integer cents end to end |
+| F-07 | Money handled as floats / numeric strings | Medium | ❌ 1.005 charged as 100¢, stored as 1.01 | ✅ integer cents end to end ([PR #4](https://github.com/ArifinLabs/checkout-api-review/pull/4)) |
 | F-08 | Single mutable balance column, no ledger | Medium | ❌ | ❌ open, design in report |
 
 **Tests** (`pnpm test:findings`, 16 tests against a real Postgres):
@@ -40,13 +40,14 @@ pages 1–3). The same content is in [REVIEW.md](REVIEW.md).
 | --- | --- |
 | tag `v0-before` | The API as handed over for review |
 | `main` | `v0-before` + failing findings tests + report |
-| `fix/integer-amounts` | F-07: one commit, reads as a PR |
-| `fix/balance-locking` | F-04 |
-| `fix/idempotency-keys` | F-03 |
-| `fix/webhook-signature` | F-02 |
+| `fix/integer-amounts` | F-07, open as [PR #4](https://github.com/ArifinLabs/checkout-api-review/pull/4) |
+| `fix/balance-locking` | F-04, open as [PR #3](https://github.com/ArifinLabs/checkout-api-review/pull/3) |
+| `fix/idempotency-keys` | F-03, open as [PR #2](https://github.com/ArifinLabs/checkout-api-review/pull/2) |
+| `fix/webhook-signature` | F-02, open as [PR #1](https://github.com/ArifinLabs/checkout-api-review/pull/1) |
 | `after-fixes`, tag `v1-after` | `main` with the four fix branches merged |
 
-Read any fix as a pull request with `git diff main...fix/idempotency-keys`.
+Each fix is one commit, opened as a pull request against `main` and left unmerged so `main` keeps the
+code as reviewed. Locally, `git diff main...fix/idempotency-keys` shows the same diff.
 
 ```
 src/            API (routes, services, money, idempotency, webhook signature)
