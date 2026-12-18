@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify'
-import { adjustBalance, getBalance } from '../services/balance.js'
+import { fromCents, toCents } from '../money.js'
+import { adjustBalance, getBalanceCents } from '../services/balance.js'
 
 export async function refundRoutes(app: FastifyInstance) {
   app.post<{ Body: { charge_id: string; amount: number } }>(
@@ -18,39 +19,39 @@ export async function refundRoutes(app: FastifyInstance) {
     },
     async (req, reply) => {
       const { charge_id, amount } = req.body
+      const amountCents = toCents(amount)
 
       const { rows: charges } = await app.db.query('SELECT * FROM charges WHERE id = $1', [charge_id])
       const charge = charges[0]
       if (!charge) return reply.code(404).send({ error: 'charge_not_found' })
       if (charge.status !== 'succeeded') return reply.code(409).send({ error: 'charge_not_refundable' })
 
-      const { rows: previous } = await app.db.query<{ amount: string }>(
-        "SELECT amount FROM refunds WHERE charge_id = $1 AND status <> 'failed'",
+      const { rows: previous } = await app.db.query<{ refunded_cents: number }>(
+        "SELECT coalesce(sum(amount_cents), 0)::bigint AS refunded_cents FROM refunds WHERE charge_id = $1 AND status <> 'failed'",
         [charge.id],
       )
-      const alreadyRefunded = previous.reduce((sum, r) => sum + Number(r.amount), 0)
-      if (alreadyRefunded + amount > Number(charge.amount)) {
+      if (previous[0]!.refunded_cents + amountCents > charge.amount_cents) {
         return reply.code(422).send({ error: 'refund_exceeds_charge' })
       }
 
-      const balance = await getBalance(app.db, charge.merchant_id)
-      if (balance < amount) return reply.code(402).send({ error: 'insufficient_balance' })
+      const balanceCents = await getBalanceCents(app.db, charge.merchant_id)
+      if (balanceCents < amountCents) return reply.code(402).send({ error: 'insufficient_balance' })
 
       const providerRefund = await app.provider.createRefund({
         charge: charge.provider_charge_id,
-        amount: Math.round(amount * 100),
+        amount: amountCents,
         reference: charge.id,
       })
 
       const { rows } = await app.db.query(
-        `INSERT INTO refunds (charge_id, merchant_id, amount, status, provider_refund_id)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id, charge_id, amount, status, created_at`,
-        [charge.id, charge.merchant_id, amount, providerRefund.status, providerRefund.id],
+        `INSERT INTO refunds (charge_id, merchant_id, amount_cents, status, provider_refund_id)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id, charge_id, amount_cents, status, created_at`,
+        [charge.id, charge.merchant_id, amountCents, providerRefund.status, providerRefund.id],
       )
-      await adjustBalance(app.db, charge.merchant_id, -amount)
+      await adjustBalance(app.db, charge.merchant_id, -amountCents)
 
       const refund = rows[0]
-      return reply.code(201).send({ ...refund, amount: Number(refund.amount) })
+      return reply.code(201).send({ ...refund, amount: fromCents(refund.amount_cents) })
     },
   )
 }
